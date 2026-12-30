@@ -1,0 +1,309 @@
+{
+  "name": "daily_news_summariser",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -752,
+        -16
+      ],
+      "id": "720ebda7-59b1-4327-a0c1-c55037c454d6",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        -400,
+        -64
+      ],
+      "id": "06d444f6-6c0a-4734-9df2-5f9136efdfb7",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        -416,
+        64
+      ],
+      "id": "3ec0b979-16ab-4c42-b2b0-9b9a99642aa6",
+      "name": "RSS Read1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -208,
+        -16
+      ],
+      "id": "b401b383-359c-4b0b-9657-ea15232441a8",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        32,
+        -32
+      ],
+      "id": "254014ad-7cb6-4add-a297-0becd7b731e5",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_API_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Title",
+              "value": "Daily RSS News Summarizer"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "=json",
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "jsonBody": "={{\n  JSON.stringify({\n    model: \"openrouter/free\",\n    max_tokens: 500,\n    messages: [\n      {\n        role: \"system\",\n        content: 'Respond strictly in JSON with two keys: \"summary\" (exactly 3 concise lines separated by \\\\n) and \"tags\" (a comma-separated string of exactly 3 category tags). Do not include markdown formatting or code blocks.'\n      },\n      {\n        role: \"user\",\n        content: \"Summarise this article in three lines and list three category tags.\\n\\nTitle: \" + ($json.title || \"\") + \"\\nDescription: \" + ($json.contentSnippet || $json.content || \"\")\n      }\n    ]\n  })\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        96
+      ],
+      "id": "36cb20f1-83fe-4719-a1d6-a169d2c685cc",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1F_e_hPyokR5NTNjghIjoFQu5NWQjhlwMil0tGl95R5o",
+          "mode": "list",
+          "cachedResultName": "n8n project1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1F_e_hPyokR5NTNjghIjoFQu5NWQjhlwMil0tGl95R5o/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2107438256,
+          "mode": "list",
+          "cachedResultName": "new summarizer",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1F_e_hPyokR5NTNjghIjoFQu5NWQjhlwMil0tGl95R5o/edit#gid=2107438256"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $now.toISODate() }}",
+            "Tags": "={{ JSON.parse($json.choices[0].message.content).tags }}",
+            "Summary": "={{ JSON.parse($json.choices[0].message.content).summary }}",
+            "Source URL": "={{ $('Loop Over Items').item.json.link }}",
+            "Headline": "={{ $('Loop Over Items').item.json.title }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Headline",
+              "displayName": "Headline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Source URL",
+              "displayName": "Source URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tags",
+              "displayName": "Tags",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        432,
+        96
+      ],
+      "id": "1f1fed60-1386-44c8-bcbf-73fc749632a5",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ntr53zqv6EGYLYjq",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Read1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c5e78c68-72e3-4ce3-b6e5-c8b5b8391769",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d015051cbf287378bf2bb837c6cd7518cc00b003a83dba819be2cfb6324f3298"
+  },
+  "nodeGroups": [],
+  "id": "GpoBXnm1tXXgt6CY",
+  "tags": []
+}
